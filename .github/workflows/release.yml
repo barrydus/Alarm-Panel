@@ -1,0 +1,24 @@
+name: Publish release
+on:
+  push:
+    branches: [main]
+    paths: ['release/**', '.github/workflows/release.yml']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the files and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(jq -r .versionName release/version.json)
+          echo "$(jq -r .sha256 release/version.json)  release/AlarmPanel.apk" | sha256sum -c -
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already published"
+          else
+            gh release create "v$VERSION" release/AlarmPanel.apk release/version.json \
+              --target "$GITHUB_SHA" --title "v$VERSION" --notes "Alarm Panel $VERSION" --latest
+          fi
